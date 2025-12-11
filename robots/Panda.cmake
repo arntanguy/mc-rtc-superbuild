@@ -11,45 +11,20 @@ if(WITH_PandaLIRMM AND NOT WITH_Panda)
   )
 endif()
 
-set(Panda_DEPENDENCIES_FROM_SOURCE_DEFAULT ON)
-if(DPKG AND WITH_ROS_SUPPORT)
-  set(Panda_DEPENDENCIES_FROM_SOURCE_DEFAULT OFF)
-endif()
-cmake_dependent_option(
-  Panda_DEPENDENCIES_FROM_SOURCE "Install Panda dependencies from source"
-  ${Panda_DEPENDENCIES_FROM_SOURCE_DEFAULT} "WITH_Panda" OFF
-)
-
 if(NOT WITH_Panda)
   return()
 endif()
 
-if(Panda_DEPENDENCIES_FROM_SOURCE)
-  AddProject(
-    libfranka
-    GITHUB frankaemika/libfranka
-    GIT_TAG origin/0.8.0
-  )
-  set(mc_panda_DEPENDS libfranka)
-  if(WITH_ROS_SUPPORT)
-    AddColconProject(
-      franka_ros
-      GITHUB frankaemika/franka_ros
-      GIT_TAG origin/0.8.1
-      WORKSPACE mc_rtc_ws
-      DEPENDS libfranka
-    )
-    list(APPEND mc_panda_DEPENDS franka_ros)
-  endif()
-else()
-  if(NOT DPKG OR NOT WITH_ROS_SUPPORT)
-    message(
-      FATAL_ERROR
-        "Panda dependencies binaries are only available from ROS APT mirrors, set Panda_DEPENDENCIES_FROM_SOURCE to OFF"
-    )
-  endif()
-  AptInstall(ros-${ROS_DISTRO}-libfranka ros-${ROS_DISTRO}-franka-description)
-endif()
+# See https://frankarobotics.github.io/docs/compatibility.html for compatibility between server on the robot/libfranka client
+# For robots using FER 4.2.2, we are limited to <0.10.0, with 0.9.2 being the latest published tag
+AddProject(
+  libfranka
+  GITHUB jrl-umi3218/libfranka
+  GIT_TAG origin/main # pinned to 0.9.2 with patches
+  APT_DEPENDENCIES libtinyxml2-dev libpoco-dev
+  CMAKE_ARGS -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF
+)
+set(mc_panda_DEPENDS libfranka)
 
 AddProject(
   mc_panda
